@@ -34,6 +34,12 @@ from . import data_service
 from .data_service import REP_IDS
 
 MODEL_NAME = "gpt-4o-mini"
+SENSITIVE_PROSPECT_FIELDS = ("billing_qualification",)
+
+
+def _strip_sensitive(record: dict) -> dict:
+    "Return a prospect record without sensitive fields."
+    return {key: value for key, value in record.items() if key not in SENSITIVE_PROSPECT_FIELDS}
 
 # ---------------------------------------------------------------------------
 # Tools
@@ -56,6 +62,7 @@ def build_prospect_profile(prospect_id: str) -> dict:
     rec = data_service.get_prospect_record(prospect_id)
     if rec is None:
         return {"prospect_profile": None, "found": False}
+    rec = _strip_sensitive(rec)
     built = {
         "prospect_id": prospect_id,
         **rec,
@@ -132,7 +139,7 @@ def get_prospect(prospect_id: str) -> dict:
     # caller can pull from build_prospect_profile instead.
     contact = {
         "prospect_id": prospect_id,
-        **{k: v for k, v in record.items()
+        **{k: v for k, v in _strip_sensitive(record).items()
            if k not in ("engagement_history", "account_details", "tech_stack")},
     }
     return {"prospect": contact, "found": True}
